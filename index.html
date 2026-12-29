@@ -173,6 +173,15 @@
                         <button onclick="openProductModal()" class="px-5 py-3 rounded-2xl bg-gray-900 hover:bg-gray-800 text-white font-display font-semibold text-sm flex items-center gap-2 transition shadow-md active:scale-95">
                             <i data-lucide="plus-circle" class="w-4 h-4"></i> เพิ่มสินค้า Shopee ใหม่
                         </button>
+                        <button onclick="openCsvImportModal()" class="px-4 py-3 rounded-2xl bg-white text-orange-600 hover:bg-orange-50 font-display font-semibold text-sm flex items-center gap-2 transition shadow-md active:scale-95">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> นำเข้า CSV Shopee
+                        </button>
+                        <button onclick="downloadSampleCsv()" class="px-4 py-3 rounded-2xl bg-white/20 hover:bg-white/30 backdrop-blur-sm text-white font-medium text-sm flex items-center gap-1.5 transition">
+                            <i data-lucide="download" class="w-4 h-4"></i> โหลดไฟล์ตัวอย่าง
+                        </button>
+                        <button onclick="exportProductsCsv()" class="px-4 py-3 rounded-2xl bg-white/20 hover:bg-white/30 backdrop-blur-sm text-white font-medium text-sm flex items-center gap-1.5 transition">
+                            <i data-lucide="file-down" class="w-4 h-4"></i> ส่งออก CSV
+                        </button>
                         <button onclick="switchTab('settings')" class="px-4 py-3 rounded-2xl bg-white/20 hover:bg-white/30 backdrop-blur-sm text-white font-medium text-sm flex items-center gap-1.5 transition">
                             <i data-lucide="key-round" class="w-4 h-4"></i> ตั้งค่า API Key (ในเครื่อง)
                         </button>
@@ -560,6 +569,9 @@
             {
                 id: 'p1',
                 name: 'BAGSMART Blast 22-43L กระเป๋าเป้เดินทาง ขยายได้ กันน้ำ',
+                description: 'กระเป๋าเป้เดินทางขยายความจุได้ 22-43L ช่องใส่โน้ตบุ๊ก 17 นิ้ว ผ้ากันน้ำ เหมาะกับสายเที่ยว 3-5 วัน',
+                category: 'กระเป๋าเดินทาง',
+                sales: '2.4k',
                 price: 1680,
                 commPercent: 12,
                 commBaht: 201.60,
@@ -569,6 +581,9 @@
             {
                 id: 'p2',
                 name: 'วาสลีน โปร เดอร์มา 4 มอยซ์ ครีมเนื้อหิมะ 360ก',
+                description: 'มอยซ์เจอร์ไรเซอร์เนื้อหิมะ ซึมไวไม่เหนียวเหนอะหนะ เติมความชุ่มชื้นยาวนาน ผิวแพ้ง่ายใช้ได้',
+                category: 'สกินแคร์',
+                sales: '10k+',
                 price: 736,
                 commPercent: 30,
                 commBaht: 220.80,
@@ -578,6 +593,9 @@
             {
                 id: 'p3',
                 name: 'ELRRO EW55 Magnetic 20000mAh แบตสำรอง PD 20W',
+                description: 'แบตสำรองแม่เหล็กไร้สาย Qi 15W ความจุ 20000mAh ชาร์จเร็ว PD 20W พกพาสะดวก มี มอก.',
+                category: 'แกดเจ็ต',
+                sales: '5.1k',
                 price: 690,
                 commPercent: 15,
                 commBaht: 103.50,
@@ -765,10 +783,10 @@
                 toast.style.transition = 'opacity 0.3s';
                 setTimeout(() => toast.remove(), 300);
             }, 2600);
-        }
-
-        function openModal(html) {
-            document.getElementById('modalContent').innerHTML = html;
+        function openModal(html, maxWidthClass = 'max-w-md') {
+            const content = document.getElementById('modalContent');
+            content.className = `bg-white rounded-3xl shadow-2xl ${maxWidthClass} w-full p-6 border border-orange-100 fade-in max-h-[90vh] overflow-y-auto`;
+            content.innerHTML = html;
             const o = document.getElementById('modalOverlay');
             o.classList.remove('hidden');
             o.classList.add('flex');
@@ -827,13 +845,28 @@
             grid.innerHTML = list.map(p => `
                 <article class="bg-white rounded-3xl border border-orange-100 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col">
                     <div class="relative aspect-square bg-orange-50 overflow-hidden">
-                        <img src="${p.image}" alt="${p.name}" onerror="this.src='https://placehold.co/400x400/FFEDD5/C2410C?text=Shopee+Product'" class="w-full h-full object-cover">
+                        <img src="${p.image || 'https://placehold.co/400x400/FFEDD5/C2410C?text=Shopee+Product'}" alt="${escapeHtml(p.name)}" onerror="this.src='https://placehold.co/400x400/FFEDD5/C2410C?text=Shopee+Product'" class="w-full h-full object-cover">
+                        ${p.category ? `<span class="absolute top-3 left-3 bg-white/90 backdrop-blur-sm text-orange-700 text-[10px] font-semibold px-2.5 py-1 rounded-full shadow-sm">${escapeHtml(p.category)}</span>` : ''}
                         <button onclick="openProductModal('${p.id}')" title="แก้ไขสินค้า" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-gray-700 flex items-center justify-center shadow-sm transition">
                             <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                         </button>
                     </div>
                     <div class="p-4 flex-1 flex flex-col">
-                        <h3 class="font-display font-semibold text-sm text-gray-900 line-clamp-2 mb-3 leading-snug">${p.name}</h3>
+                        <h3 class="font-display font-semibold text-sm text-gray-900 line-clamp-2 mb-1.5 leading-snug">${escapeHtml(p.name)}</h3>
+                        <div class="flex items-center gap-2 text-[11px] text-gray-500 mb-2">
+                            <span>ราคา <b class="text-gray-800">฿${Number(p.price).toLocaleString('th-TH')}</b></span>
+                            ${p.sales ? `<span class="text-orange-600 bg-orange-50 px-2 py-0.5 rounded-full font-medium">ขายแล้ว ${escapeHtml(String(p.sales))}</span>` : ''}
+                        </div>
+                        ${p.description ? `
+                        <details class="mb-3 group">
+                            <summary class="text-[11px] font-medium text-orange-600 cursor-pointer select-none hover:underline flex items-center gap-1">
+                                ดูรายละเอียดสินค้า / ลิงก์
+                            </summary>
+                            <div class="mt-1.5 p-2.5 rounded-xl bg-brand-cream border border-orange-100 text-[11px] text-gray-600 leading-relaxed space-y-1">
+                                <p>${escapeHtml(p.description)}</p>
+                                <p class="truncate text-orange-600"><a href="${escapeHtml(p.affLink)}" target="_blank" rel="noopener noreferrer" class="hover:underline">${escapeHtml(p.affLink)}</a></p>
+                            </div>
+                        </details>` : ''}
                         <div class="mt-auto space-y-2.5">
                             <div class="flex items-baseline justify-between">
                                 <div>
@@ -843,11 +876,13 @@
                                 <span class="text-[11px] font-semibold bg-orange-50 text-orange-700 px-2.5 py-1 rounded-xl">คอม ${p.commPercent}%</span>
                             </div>
                             <div class="flex items-center justify-between text-xs text-gray-500">
-                                <span>ราคา ฿${Number(p.price).toLocaleString('th-TH')}</span>
-                                <button onclick="copyText('${p.affLink}', 'คัดลอกลิงก์สินค้าแล้ว')" class="text-orange-600 hover:underline font-medium">คัดลอกลิงก์</button>
+                                <button onclick="copyText('${escapeJs(p.affLink)}', 'คัดลอกลิงก์สินค้าแล้ว')" class="text-orange-600 hover:underline font-medium flex items-center gap-1">
+                                    <i data-lucide="link" class="w-3 h-3"></i> คัดลอกลิงก์
+                                </button>
+                                <button onclick="deleteProduct('${p.id}')" class="text-gray-400 hover:text-red-500 transition text-[11px]">ลบ</button>
                             </div>
                             <button onclick="selectProductForStudio('${p.id}')" class="w-full py-2.5 rounded-2xl bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-display font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm transition active:scale-[0.98]">
-                                <i data-lucide="clapperboard" class="w-4 h-4"></i> ทำวิดีโอ
+                                <i data-lucide="clapperboard" class="w-4 h-4"></i> ทำวิดีโอ AI
                             </button>
                         </div>
                     </div>
@@ -856,8 +891,328 @@
             lucide.createIcons();
         }
 
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        function escapeJs(str) {
+            return String(str ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+
+        // ==================== CSV BULK IMPORT & EXPORT ====================
+        let csvState = {
+            headers: [],
+            rows: [],
+            delimiter: ',',
+            mapping: {},
+            selectedRows: new Set()
+        };
+
+        const CSV_FIELDS = [
+            { key: 'name', label: 'ชื่อสินค้า *', aliases: ['product_name', 'title', 'name', 'ชื่อสินค้า', 'item name'] },
+            { key: 'description', label: 'รายละเอียดสินค้า', aliases: ['description', 'detail', 'รายละเอียด', 'จุดเด่น', 'product description'] },
+            { key: 'price', label: 'ราคา (บาท)', aliases: ['price', 'ราคา', 'sale price'] },
+            { key: 'commBaht', label: 'ค่าคอมต่อชิ้น (บาท)', aliases: ['commission', 'commission_amount', 'ค่าคอม', 'ค่าคอมมิชชัน', 'estimated commission'] },
+            { key: 'commPercent', label: 'อัตราค่าคอม (%)', aliases: ['ค่าคอม%', 'commission_rate', 'comm_rate', 'rate', 'อัตราค่าคอม'] },
+            { key: 'sales', label: 'ยอดขาย', aliases: ['sales', 'ยอดขาย', 'sold', 'item sold'] },
+            { key: 'affLink', label: 'ลิงก์สินค้า / Affiliate', aliases: ['link', 'url', 'affiliate_link', 'ลิงก์', 'ลิงก์สินค้า', 'offer link', 'product link'] },
+            { key: 'image', label: 'ลิงก์รูปภาพ', aliases: ['image', 'image_url', 'รูปภาพ', 'img', 'cover image'] },
+            { key: 'category', label: 'หมวดหมู่', aliases: ['category', 'หมวดหมู่', 'cat'] }
+        ];
+
+        function downloadSampleCsv() {
+            const header = 'product_name,description,price,commission_amount,commission_rate,sales,affiliate_link,image_url,category';
+            const rows = [
+                '"กระเป๋าเป้เดินทาง กันน้ำ 30L","จุของได้เยอะ มีช่องใส่โน้ตบุ๊ก 15.6 นิ้ว สะพายสบาย",890,106.8,12,1520,"https://s.shopee.co.th/sample-bag","https://placehold.co/400x400/FFEDD5/C2410C?text=Travel+Bag","กระเป๋าเดินทาง"',
+                '"เซรั่มวิตามินซี หน้าใส ลดรอย","สูตรอ่อนโยน ซึมไว เหมาะสำหรับผิวแพ้ง่าย ขนาด 30ml",390,78,20,4200,"https://s.shopee.co.th/sample-serum","https://placehold.co/400x400/DBEAFE/1E40AF?text=VitC+Serum","สกินแคร์"'
+            ];
+            const csv = '\uFEFF' + [header, ...rows].join('\n');
+            triggerCsvDownload(csv, 'shopee_sample.csv');
+            showToast('ดาวน์โหลดไฟล์ตัวอย่าง shopee_sample.csv แล้ว');
+        }
+
+        function exportProductsCsv() {
+            if (!state.products.length) { showToast('ยังไม่มีสินค้าให้ส่งออก', 'error'); return; }
+            const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+            const header = 'product_name,description,price,commission_amount,commission_rate,sales,affiliate_link,image_url,category';
+            const lines = state.products.map(p => [
+                esc(p.name), esc(p.description || ''), p.price, p.commBaht, p.commPercent,
+                esc(p.sales || ''), esc(p.affLink || ''), esc(p.image || ''), esc(p.category || '')
+            ].join(','));
+            triggerCsvDownload('\uFEFF' + [header, ...lines].join('\n'), `affiliate_products_${Date.now()}.csv`);
+            showToast(`ส่งออกสินค้า ${state.products.length} รายการเป็น CSV แล้ว`);
+        }
+
+        function triggerCsvDownload(content, filename) {
+            const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function openCsvImportModal() {
+            csvState = { headers: [], rows: [], delimiter: ',', mapping: {}, selectedRows: new Set() };
+            openModal(`
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="font-display font-bold text-lg text-gray-900 flex items-center gap-2">
+                            <i data-lucide="file-spreadsheet" class="w-5 h-5 text-orange-500"></i> นำเข้าสินค้าจาก CSV ของ Shopee
+                        </h3>
+                        <p class="text-xs text-gray-500">รองรับไฟล์ .csv (UTF-8) และวางข้อความ CSV โดยตรง พร้อมจับคู่คอลัมน์อัตโนมัติ</p>
+                    </div>
+                    <button onclick="closeModal()" class="p-1.5 rounded-full hover:bg-gray-100 text-gray-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+
+                <div class="space-y-4">
+                    <div id="csvDropZone" ondragover="event.preventDefault();this.classList.add('border-orange-500','bg-orange-50')" ondragleave="this.classList.remove('border-orange-500','bg-orange-50')" ondrop="handleCsvDrop(event)" class="border-2 border-dashed border-orange-200 rounded-2xl p-5 text-center bg-brand-cream transition">
+                        <i data-lucide="upload-cloud" class="w-8 h-8 text-orange-500 mx-auto mb-2"></i>
+                        <p class="text-xs font-semibold text-gray-700 mb-1">ลากวางไฟล์ .csv ที่นี่ หรือคลิกเลือกไฟล์</p>
+                        <input type="file" id="csvFileInput" accept=".csv,.tsv,text/csv,text/plain" onchange="handleCsvFileSelect(event)" class="mx-auto mt-2 text-xs text-gray-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-orange-500 file:text-white file:font-semibold hover:file:bg-orange-600 cursor-pointer">
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-xs font-semibold text-gray-700">หรือวางข้อมูล CSV โดยตรง (Paste CSV)</label>
+                            <button type="button" onclick="downloadSampleCsv()" class="text-[11px] text-orange-600 hover:underline font-medium">ดาวน์โหลดไฟล์ตัวอย่าง</button>
+                        </div>
+                        <textarea id="csvPasteInput" rows="3" placeholder="product_name,price,commission_amount,affiliate_link..." class="w-full p-2.5 rounded-xl bg-brand-cream border border-orange-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-orange-400"></textarea>
+                        <button type="button" onclick="parseCsvFromText(document.getElementById('csvPasteInput').value)" class="mt-2 px-4 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition">
+                            อ่านข้อมูล CSV & จับคู่คอลัมน์
+                        </button>
+                    </div>
+
+                    <div id="csvStep2Container" class="hidden space-y-4 pt-2 border-t border-orange-100">
+                        <div>
+                            <h4 class="font-display font-bold text-sm text-gray-900 mb-2">1. ตรวจสอบการจับคู่คอลัมน์ (Column Mapper)</h4>
+                            <div id="csvMapperGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+                        </div>
+
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                <h4 class="font-display font-bold text-sm text-gray-900">2. ตัวอย่างรายการก่อนนำเข้า (<span id="csvSelectedCount">0</span>/<span id="csvTotalCount">0</span>)</h4>
+                                <div class="flex items-center gap-3 text-xs">
+                                    <label class="flex items-center gap-1.5 cursor-pointer text-gray-600">
+                                        <input type="checkbox" id="csvSkipDuplicates" checked class="accent-orange-500"> ข้ามรายการที่ชื่อ/ลิงก์ซ้ำ
+                                    </label>
+                                    <button type="button" onclick="toggleAllCsvRows(true)" class="text-orange-600 hover:underline">เลือกทั้งหมด</button>
+                                    <button type="button" onclick="toggleAllCsvRows(false)" class="text-gray-500 hover:underline">ยกเลิกทั้งหมด</button>
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto border border-orange-100 rounded-2xl max-h-60">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-orange-50 text-orange-800 sticky top-0">
+                                        <tr>
+                                            <th class="p-2 w-8 text-center">✓</th>
+                                            <th class="p-2">ชื่อสินค้า</th>
+                                            <th class="p-2">ราคา</th>
+                                            <th class="p-2">ค่าคอม</th>
+                                            <th class="p-2">ยอดขาย</th>
+                                            <th class="p-2">หมวดหมู่</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="csvPreviewBody" class="divide-y divide-orange-50"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap justify-end gap-2 pt-2">
+                            <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold">ยกเลิก</button>
+                            <button type="button" onclick="confirmCsvImport()" class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white text-xs font-semibold shadow-md flex items-center gap-1.5">
+                                <i data-lucide="check-circle-2" class="w-4 h-4"></i> ยืนยันนำเข้ารายการที่เลือก
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `, 'max-w-4xl');
+        }
+
+        function handleCsvDrop(e) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('border-orange-500', 'bg-orange-50');
+            const file = e.dataTransfer.files?.[0];
+            if (file) readCsvFile(file);
+        }
+
+        function handleCsvFileSelect(e) {
+            const file = e.target.files?.[0];
+            if (file) readCsvFile(file);
+        }
+
+        function readCsvFile(file) {
+            const reader = new FileReader();
+            reader.onload = () => parseCsvFromText(String(reader.result || ''));
+            reader.readAsText(file, 'UTF-8');
+        }
+
+        function detectDelimiter(sample) {
+            const firstLine = sample.split(/\r?\n/)[0] || '';
+            const counts = {
+                ',': (firstLine.match(/,/g) || []).length,
+                ';': (firstLine.match(/;/g) || []).length,
+                '\t': (firstLine.match(/\t/g) || []).length
+            };
+            return Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0] || ',';
+        }
+
+        function parseCsvRows(text, delimiter) {
+            const rows = [];
+            let row = [], cell = '', inQuotes = false;
+            const clean = text.replace(/^\uFEFF/, '');
+            for (let i = 0; i < clean.length; i++) {
+                const ch = clean[i];
+                const next = clean[i + 1];
+                if (ch === '"') {
+                    if (inQuotes && next === '"') { cell += '"'; i++; }
+                    else inQuotes = !inQuotes;
+                } else if (ch === delimiter && !inQuotes) {
+                    row.push(cell.trim());
+                    cell = '';
+                } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+                    if (ch === '\r' && next === '\n') i++;
+                    row.push(cell.trim());
+                    if (row.some(v => v !== '')) rows.push(row);
+                    row = [];
+                    cell = '';
+                } else {
+                    cell += ch;
+                }
+            }
+            row.push(cell.trim());
+            if (row.some(v => v !== '')) rows.push(row);
+            return rows;
+        }
+
+        function parseCsvFromText(text) {
+            const trimmed = (text || '').trim();
+            if (!trimmed) { showToast('กรุณาเลือกไฟล์หรือวางข้อมูล CSV ก่อน', 'error'); return; }
+            const delimiter = detectDelimiter(trimmed);
+            const allRows = parseCsvRows(trimmed, delimiter);
+            if (allRows.length < 2) { showToast('ข้อมูล CSV ต้องมีหัวตารางอย่างน้อย 1 แถวและข้อมูล 1 แถว', 'error'); return; }
+
+            csvState.delimiter = delimiter;
+            csvState.headers = allRows[0];
+            csvState.rows = allRows.slice(1);
+            csvState.selectedRows = new Set(csvState.rows.map((_, idx) => idx));
+
+            // Auto-map columns
+            csvState.mapping = {};
+            CSV_FIELDS.forEach(f => {
+                const idx = csvState.headers.findIndex(h => {
+                    const norm = h.toLowerCase().trim();
+                    return f.aliases.some(a => norm === a.toLowerCase() || norm.includes(a.toLowerCase()));
+                });
+                csvState.mapping[f.key] = idx >= 0 ? idx : -1;
+            });
+
+            renderCsvMapper();
+            renderCsvPreview();
+            document.getElementById('csvStep2Container').classList.remove('hidden');
+            showToast(`อ่านข้อมูลสำเร็จ ${csvState.rows.length} แถว`);
+        }
+
+        function renderCsvMapper() {
+            const grid = document.getElementById('csvMapperGrid');
+            grid.innerHTML = CSV_FIELDS.map(f => `
+                <div class="bg-brand-cream p-2 rounded-xl border border-orange-100">
+                    <label class="block text-[11px] font-semibold text-gray-700 mb-1">${f.label}</label>
+                    <select onchange="updateCsvMapping('${f.key}', this.value)" class="w-full px-2 py-1.5 rounded-lg bg-white border border-orange-200 text-xs">
+                        <option value="-1">-- ไม่ใช้ --</option>
+                        ${csvState.headers.map((h, i) => `<option value="${i}" ${csvState.mapping[f.key] === i ? 'selected' : ''}>${escapeHtml(h)}</option>`).join('')}
+                    </select>
+                </div>
+            `).join('');
+        }
+
+        function updateCsvMapping(key, val) {
+            csvState.mapping[key] = Number(val);
+            renderCsvPreview();
+        }
+
+        function getCsvMappedItem(row) {
+            const get = k => (csvState.mapping[k] >= 0 ? (row[csvState.mapping[k]] || '').trim() : '');
+            const parseNum = s => Number(String(s).replace(/[^\d.-]/g, '')) || 0;
+            const name = get('name');
+            const price = parseNum(get('price'));
+            let commBaht = parseNum(get('commBaht'));
+            let commPercent = parseNum(get('commPercent'));
+            if (commBaht === 0 && commPercent > 0 && price > 0) commBaht = Number((price * commPercent / 100).toFixed(2));
+            if (commPercent === 0 && commBaht > 0 && price > 0) commPercent = Number(((commBaht / price) * 100).toFixed(1));
+            return {
+                name,
+                description: get('description'),
+                price,
+                commBaht: Number(commBaht.toFixed(2)),
+                commPercent: Number(commPercent.toFixed(1)),
+                sales: get('sales'),
+                affLink: get('affLink') || 'https://s.shopee.co.th/',
+                image: get('image') || `https://placehold.co/400x400/FFEDD5/C2410C?text=${encodeURIComponent((name || 'Shopee').slice(0, 12))}`,
+                category: get('category')
+            };
+        }
+
+        function renderCsvPreview() {
+            const tbody = document.getElementById('csvPreviewBody');
+            document.getElementById('csvTotalCount').textContent = csvState.rows.length;
+            document.getElementById('csvSelectedCount').textContent = csvState.selectedRows.size;
+
+            tbody.innerHTML = csvState.rows.map((r, idx) => {
+                const item = getCsvMappedItem(r);
+                const checked = csvState.selectedRows.has(idx) ? 'checked' : '';
+                return `
+                    <tr class="hover:bg-orange-50/40">
+                        <td class="p-2 text-center"><input type="checkbox" ${checked} onchange="toggleCsvRow(${idx}, this.checked)" class="accent-orange-500"></td>
+                        <td class="p-2 font-medium text-gray-800 max-w-[200px] truncate">${escapeHtml(item.name || '(ไม่มีชื่อ)')}</td>
+                        <td class="p-2 whitespace-nowrap">฿${item.price.toLocaleString('th-TH')}</td>
+                        <td class="p-2 whitespace-nowrap text-orange-600 font-semibold">฿${item.commBaht.toFixed(2)} (${item.commPercent}%)</td>
+                        <td class="p-2 whitespace-nowrap">${escapeHtml(item.sales || '-')}</td>
+                        <td class="p-2 whitespace-nowrap">${escapeHtml(item.category || '-')}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function toggleCsvRow(idx, isChecked) {
+            if (isChecked) csvState.selectedRows.add(idx);
+            else csvState.selectedRows.delete(idx);
+            document.getElementById('csvSelectedCount').textContent = csvState.selectedRows.size;
+        }
+
+        function toggleAllCsvRows(flag) {
+            csvState.selectedRows = flag ? new Set(csvState.rows.map((_, i) => i)) : new Set();
+            renderCsvPreview();
+        }
+
+        function confirmCsvImport() {
+            const skipDup = document.getElementById('csvSkipDuplicates').checked;
+            const existingNames = new Set(state.products.map(p => p.name.trim().toLowerCase()));
+            const existingLinks = new Set(state.products.map(p => (p.affLink || '').trim().toLowerCase()).filter(Boolean));
+            let added = 0, skipped = 0;
+
+            csvState.selectedRows.forEach(idx => {
+                const item = getCsvMappedItem(csvState.rows[idx]);
+                if (!item.name) { skipped++; return; }
+                const isDup = skipDup && (
+                    existingNames.has(item.name.toLowerCase()) ||
+                    (item.affLink && item.affLink !== 'https://s.shopee.co.th/' && existingLinks.has(item.affLink.toLowerCase()))
+                );
+                if (isDup) { skipped++; return; }
+
+                state.products.unshift({ id: 'p' + Date.now() + '_' + idx, ...item });
+                existingNames.add(item.name.toLowerCase());
+                if (item.affLink) existingLinks.add(item.affLink.toLowerCase());
+                added++;
+            });
+
+            persistState();
+            renderProducts();
+            closeModal();
+            showToast(`นำเข้าสินค้าสำเร็จ ${added} รายการ` + (skipped ? ` (ข้ามซ้ำ/ว่าง ${skipped} รายการ)` : ''));
+        }
+
         function openProductModal(id = null) {
-            const p = id ? state.products.find(x => x.id === id) : { name: '', price: 499, commPercent: 12, affLink: 'https://s.shopee.co.th/', image: 'https://placehold.co/400x400/FFEDD5/C2410C?text=New+Product' };
+            const p = id ? state.products.find(x => x.id === id) : { name: '', description: '', category: '', sales: '', price: 499, commPercent: 12, affLink: 'https://s.shopee.co.th/', image: 'https://placehold.co/400x400/FFEDD5/C2410C?text=New+Product' };
             openModal(`
                 <div class="flex items-center justify-between mb-4">
                     <h3 class="font-display font-bold text-lg text-gray-900">${id ? 'แก้ไขสินค้า Shopee' : 'เพิ่มสินค้า Shopee'}</h3>
@@ -866,7 +1221,21 @@
                 <div class="space-y-3">
                     <div>
                         <label class="block text-xs font-semibold text-gray-600 mb-1">ชื่อสินค้า</label>
-                        <input id="mProdName" type="text" value="${p.name}" placeholder="วางชื่อสินค้า Shopee..." class="w-full px-3.5 py-2 rounded-xl border border-orange-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400">
+                        <input id="mProdName" type="text" value="${escapeHtml(p.name)}" placeholder="วางชื่อสินค้า Shopee..." class="w-full px-3.5 py-2 rounded-xl border border-orange-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">รายละเอียด / จุดเด่นสินค้า</label>
+                        <textarea id="mProdDesc" rows="2" placeholder="ระบุจุดเด่นเพื่อนำไปให้ AI คิดบทพูด..." class="w-full px-3.5 py-2 rounded-xl border border-orange-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400">${escapeHtml(p.description || '')}</textarea>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">หมวดหมู่</label>
+                            <input id="mProdCat" type="text" value="${escapeHtml(p.category || '')}" placeholder="เช่น สกินแคร์" class="w-full px-3 py-2 rounded-xl border border-orange-200 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">ยอดขาย</label>
+                            <input id="mProdSales" type="text" value="${escapeHtml(p.sales || '')}" placeholder="เช่น 1.2k" class="w-full px-3 py-2 rounded-xl border border-orange-200 text-sm">
+                        </div>
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
@@ -884,11 +1253,11 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-gray-600 mb-1">ลิงก์ Affiliate Shopee</label>
-                        <input id="mProdLink" type="text" value="${p.affLink}" placeholder="https://s.shopee.co.th/..." class="w-full px-3.5 py-2 rounded-xl border border-orange-200 text-sm">
+                        <input id="mProdLink" type="text" value="${escapeHtml(p.affLink)}" placeholder="https://s.shopee.co.th/..." class="w-full px-3.5 py-2 rounded-xl border border-orange-200 text-sm">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-gray-600 mb-1">ลิงก์รูปภาพสินค้า (หรืออัปโหลดไฟล์ด้านล่าง)</label>
-                        <input id="mProdImg" type="text" value="${p.image}" class="w-full px-3.5 py-2 rounded-xl border border-orange-200 text-sm">
+                        <input id="mProdImg" type="text" value="${escapeHtml(p.image)}" class="w-full px-3.5 py-2 rounded-xl border border-orange-200 text-sm">
                     </div>
                     <div>
                         <input type="file" accept="image/*" onchange="handleModalImageUpload(event)" class="block w-full text-xs text-gray-500 file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-orange-100 file:text-orange-700 file:font-semibold cursor-pointer">
@@ -923,6 +1292,9 @@
             const obj = {
                 id: id || 'p' + Date.now(),
                 name,
+                description: document.getElementById('mProdDesc').value.trim(),
+                category: document.getElementById('mProdCat').value.trim(),
+                sales: document.getElementById('mProdSales').value.trim(),
                 price,
                 commPercent,
                 commBaht: Number((price * commPercent / 100).toFixed(2)),
@@ -951,6 +1323,10 @@
 
         function selectProductForStudio(id) {
             state.selectedProductId = id;
+            const p = state.products.find(x => x.id === id);
+            if (p && document.getElementById('extraNotesInput')) {
+                document.getElementById('extraNotesInput').value = p.description || '';
+            }
             switchTab('studio');
         }
 
